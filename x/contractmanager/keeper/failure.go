@@ -95,28 +95,6 @@ func (k Keeper) GetFailure(ctx sdk.Context, contractAddr sdk.AccAddress, id uint
 	return &res, nil
 }
 
-// ResubmitFailure tries to call sudo handler for contract with same parameters as initially.
-func (k Keeper) ResubmitFailure(ctx sdk.Context, contractAddr sdk.AccAddress, failure *types.Failure) error {
-	if failure.SudoPayload == nil {
-		return errorsmod.Wrapf(types.ErrIncorrectFailureToResubmit, "cannot resubmit failure without sudo payload; failureId = %d", failure.Id)
-	}
-
-	if _, err := k.wasmKeeper.Sudo(ctx, contractAddr, failure.SudoPayload); err != nil {
-		return errorsmod.Wrapf(types.ErrFailedToResubmitFailure, "cannot resubmit failure; failureId = %d; err = %s", failure.Id, err)
-	}
-
-	// Cleanup failure since we resubmitted it successfully
-	k.removeFailure(ctx, contractAddr, failure.Id)
-
-	return nil
-}
-
-func (k Keeper) removeFailure(ctx sdk.Context, contractAddr sdk.AccAddress, id uint64) {
-	store := k.storeService.OpenKVStore(ctx)
-	failureKey := types.GetFailureKey(contractAddr.String(), id)
-	_ = store.Delete(failureKey)
-}
-
 // RedactError removes non-determenistic details from the error returning just codespace and core
 // of the error. Returns full error for system errors.
 //

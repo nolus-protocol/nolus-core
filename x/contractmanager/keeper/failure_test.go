@@ -2,17 +2,12 @@ package keeper_test
 
 import (
 	"crypto/rand"
-	"encoding/json"
-	"fmt"
 	"strconv"
 	"testing"
 
 	"github.com/Nolus-Protocol/nolus-core/testutil/common/nullify"
 
-	"github.com/golang/mock/gomock"
-
 	"github.com/Nolus-Protocol/nolus-core/testutil"
-	mock_types "github.com/Nolus-Protocol/nolus-core/testutil/mocks/contractmanager/types"
 
 	channeltypes "github.com/cosmos/ibc-go/v10/modules/core/04-channel/types"
 
@@ -104,143 +99,4 @@ func TestAddGetFailure(t *testing.T) {
 	// non-existent contract address
 	_, err = k.GetFailure(ctx, sdk.MustAccAddressFromBech32("nolus1f6cu6ypvpyh0p8d7pqnps2pduj87hda5t9v4mqrc8ra67xp28uwq4f4ysz"), failureID)
 	require.Error(t, err)
-}
-
-func TestResubmitFailure(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	wk := mock_types.NewMockWasmKeeper(ctrl)
-	k, ctx := keepertest.ContractManagerKeeper(t, wk)
-
-	contractAddr := sdk.MustAccAddressFromBech32(testutil.TestOwnerAddress)
-	data := []byte("Result")
-	ack := channeltypes.Acknowledgement{
-		Response: &channeltypes.Acknowledgement_Result{Result: data},
-	}
-	ackError := channeltypes.Acknowledgement{
-		Response: &channeltypes.Acknowledgement_Error{Error: "not able to do IBC tx"},
-	}
-
-	// add ack failure
-	packet := channeltypes.Packet{}
-	failureID := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err := keeper.PrepareSudoCallbackMessage(packet, &ack)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	// success response
-	xSuc := types.MessageSudoCallback{Response: &types.ResponseSudoPayload{
-		Request: channeltypes.Packet{},
-		Data:    data,
-	}}
-	msgSuc, err := json.Marshal(xSuc)
-	require.NoError(t, err)
-	// error response
-	xErr := types.MessageSudoCallback{Error: &types.ErrorSudoPayload{
-		Request: channeltypes.Packet{},
-		Details: "not able to do IBC tx",
-	}}
-	msgErr, err := json.Marshal(xErr)
-	require.NoError(t, err)
-	// timeout response
-	xTimeout := types.MessageSudoCallback{Timeout: &types.TimeoutPayload{Request: channeltypes.Packet{}}}
-	msgTimeout, err := json.Marshal(xTimeout)
-	require.NoError(t, err)
-
-	// case: successful resubmit with ack and ack = response
-	wk.EXPECT().Sudo(ctx, contractAddr, msgSuc).Return([]byte{}, nil)
-
-	failure, err := k.GetFailure(ctx, contractAddr, failureID)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure)
-	require.NoError(t, err)
-	// failure should be deleted
-	_, err = k.GetFailure(ctx, contractAddr, failureID)
-	require.ErrorContains(t, err, "key not found")
-
-	// case: failed resubmit with ack and ack = response
-	failureID2 := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err = keeper.PrepareSudoCallbackMessage(packet, &ack)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	wk.EXPECT().Sudo(ctx, contractAddr, msgSuc).Return(nil, fmt.Errorf("failed to sudo"))
-
-	failure2, err := k.GetFailure(ctx, contractAddr, failureID2)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure2)
-	require.ErrorContains(t, err, "cannot resubmit failure")
-	// failure is still there
-	failureAfter2, err := k.GetFailure(ctx, contractAddr, failureID2)
-	require.NoError(t, err)
-	require.Equal(t, failureAfter2.Id, failure2.Id)
-
-	// case: successful resubmit with ack and ack = error
-	// add error failure
-	failureID3 := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err = keeper.PrepareSudoCallbackMessage(packet, &ackError)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	wk.EXPECT().Sudo(gomock.AssignableToTypeOf(ctx), contractAddr, msgErr).Return([]byte{}, nil)
-
-	failure3, err := k.GetFailure(ctx, contractAddr, failureID3)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure3)
-	require.NoError(t, err)
-	// failure should be deleted
-	_, err = k.GetFailure(ctx, contractAddr, failureID3)
-	require.ErrorContains(t, err, "key not found")
-
-	// case: failed resubmit with ack and ack = error
-	failureID4 := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err = keeper.PrepareSudoCallbackMessage(packet, &ackError)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	wk.EXPECT().Sudo(gomock.AssignableToTypeOf(ctx), contractAddr, msgErr).Return(nil, fmt.Errorf("failed to sudo"))
-
-	failure4, err := k.GetFailure(ctx, contractAddr, failureID4)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure4)
-	require.ErrorContains(t, err, "cannot resubmit failure")
-	// failure is still there
-	failureAfter4, err := k.GetFailure(ctx, contractAddr, failureID4)
-	require.NoError(t, err)
-	require.Equal(t, failureAfter4.Id, failure4.Id)
-
-	// case: successful resubmit with timeout
-	// add error failure
-	failureID5 := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err = keeper.PrepareSudoCallbackMessage(packet, nil)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	wk.EXPECT().Sudo(gomock.AssignableToTypeOf(ctx), contractAddr, msgTimeout).Return([]byte{}, nil)
-
-	failure5, err := k.GetFailure(ctx, contractAddr, failureID5)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure5)
-	require.NoError(t, err)
-	// failure should be deleted
-	_, err = k.GetFailure(ctx, contractAddr, failureID5)
-	require.ErrorContains(t, err, "key not found")
-
-	// case: failed resubmit with timeout
-	failureID6 := k.GetNextFailureIDKey(ctx, contractAddr.String())
-	payload, err = keeper.PrepareSudoCallbackMessage(packet, nil)
-	require.NoError(t, err)
-	k.AddContractFailure(ctx, contractAddr.String(), payload, "test error")
-
-	wk.EXPECT().Sudo(gomock.AssignableToTypeOf(ctx), contractAddr, msgTimeout).Return(nil, fmt.Errorf("failed to sudo"))
-
-	failure6, err := k.GetFailure(ctx, contractAddr, failureID6)
-	require.NoError(t, err)
-	err = k.ResubmitFailure(ctx, contractAddr, failure6)
-	require.ErrorContains(t, err, "cannot resubmit failure")
-	// failure is still there
-	failureAfter6, err := k.GetFailure(ctx, contractAddr, failureID6)
-	require.NoError(t, err)
-	require.Equal(t, failureAfter6.Id, failure6.Id)
 }
