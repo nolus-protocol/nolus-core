@@ -5,7 +5,9 @@ import (
 	"strconv"
 	"testing"
 
+	"cosmossdk.io/log"
 	"cosmossdk.io/math"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
@@ -348,4 +350,43 @@ func TestFeeInfo(t *testing.T) {
 	}
 	infos := k.GetAllFeeInfos(ctx)
 	require.Equal(t, 1000, len(infos))
+}
+
+func TestGetAllFeeInfosAfterCommit(t *testing.T) {
+	tests := []struct {
+		name            string
+		disableFastNode bool
+	}{
+		{name: "fast node enabled", disableFastNode: false},
+		{name: "fast node disabled", disableFastNode: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			const n = 10
+			k, cms := testutil_keeper.CommittedFeeKeeper(t, tc.disableFastNode)
+			fee := types.Fee{
+				AckFee:     sdk.NewCoins(sdk.NewCoin("untrn", math.NewInt(1001))),
+				TimeoutFee: sdk.NewCoins(sdk.NewCoin("untrn", math.NewInt(1001))),
+			}
+
+			block := cms.CacheMultiStore()
+			ctx := sdk.NewContext(block, cmtproto.Header{}, false, log.NewNopLogger())
+			want := make([]types.FeeInfo, 0, n)
+			for i := uint64(0); i < n; i++ {
+				info := types.FeeInfo{
+					Payer:    testutil.TestOwnerAddress,
+					Fee:      fee,
+					PacketId: types.PacketID{ChannelId: "channel-0", PortId: "transfer", Sequence: i},
+				}
+				k.StoreFeeInfo(ctx, info)
+				want = append(want, info)
+			}
+			block.Write()
+			cms.Commit()
+
+			got := k.GetAllFeeInfos(sdk.NewContext(cms.CacheMultiStore(), cmtproto.Header{}, false, log.NewNopLogger()))
+
+			require.ElementsMatch(t, want, got, "every committed fee info is returned")
+		})
+	}
 }
