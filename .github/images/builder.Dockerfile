@@ -19,9 +19,9 @@ RUN set -eux; apk add --no-cache ca-certificates build-base;
 
 RUN apk add git
 
-ARG WASMVM_VERSION="v3.0.10-rc.4"
+ARG WASMVM_VERSION="v3.0.10"
 ARG WASMVM_LIB="libwasmvm_muslc.x86_64.a"
-ARG WASMVM_BASE_URL="https://github.com/nolus-protocol/wasmvm/releases/download/$WASMVM_VERSION"
+ARG WASMVM_BASE_URL="https://github.com/CosmWasm/wasmvm/releases/download/$WASMVM_VERSION"
 ARG WASMVM_URL="$WASMVM_BASE_URL/$WASMVM_LIB"
 ARG WASMVM_REL_DIR=".wasmvm"
 ARG WASMVM_DIR=/go/"$WASMVM_REL_DIR"
@@ -29,7 +29,7 @@ ARG WASMVM_DIR=/go/"$WASMVM_REL_DIR"
 ENV WASMVM_DIR=${WASMVM_DIR}
 ARG WASMVM_LIB_LOCAL="libwasmvm_muslc.x86_64.a"
 ARG WASMVM_LOCAL_PATH="$WASMVM_DIR/$WASMVM_LIB_LOCAL"
-ARG WASMVM_SHA256="575c7b1f8f66e621975ccc7c5eb34ab53678b31fc10ca2385847ff56c242fd2f"
+ARG WASMVM_SHA256="6b61a55dc23ce9d045faf0e1e36c3b8d78c45e957be9c6be94eb51c9f18a4406"
 
 RUN mkdir -p $WASMVM_DIR
 RUN set -eux; \
