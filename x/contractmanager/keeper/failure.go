@@ -44,10 +44,11 @@ func (k Keeper) AddContractFailure(ctx context.Context, address string, sudoPayl
 func (k Keeper) GetNextFailureIDKey(ctx context.Context, address string) uint64 {
 	store := prefix.NewStore(runtime.KVStoreAdapter(k.storeService.OpenKVStore(ctx)), types.GetFailureKeyPrefix(address))
 	iterator := storetypes.KVStoreReversePrefixIterator(store, []byte{})
-	err := iterator.Close()
-	if err != nil {
-		k.Logger(ctx).Error(err.Error())
-	}
+	defer func() {
+		if err := iterator.Close(); err != nil {
+			k.Logger(ctx).Error(err.Error())
+		}
+	}()
 
 	if iterator.Valid() {
 		var val types.Failure
@@ -63,10 +64,11 @@ func (k Keeper) GetNextFailureIDKey(ctx context.Context, address string) uint64 
 func (k Keeper) GetAllFailures(ctx context.Context) (list []types.Failure) {
 	store := prefix.NewStore(runtime.KVStoreAdapter(k.storeService.OpenKVStore(ctx)), types.ContractFailuresKey)
 	iterator := storetypes.KVStorePrefixIterator(store, []byte{})
-	err := iterator.Close()
-	if err != nil {
-		k.Logger(ctx).Error(err.Error())
-	}
+	defer func() {
+		if err := iterator.Close(); err != nil {
+			k.Logger(ctx).Error(err.Error())
+		}
+	}()
 
 	for ; iterator.Valid(); iterator.Next() {
 		var val types.Failure
@@ -93,28 +95,6 @@ func (k Keeper) GetFailure(ctx sdk.Context, contractAddr sdk.AccAddress, id uint
 	var res types.Failure
 	k.cdc.MustUnmarshal(bz, &res)
 	return &res, nil
-}
-
-// ResubmitFailure tries to call sudo handler for contract with same parameters as initially.
-func (k Keeper) ResubmitFailure(ctx sdk.Context, contractAddr sdk.AccAddress, failure *types.Failure) error {
-	if failure.SudoPayload == nil {
-		return errorsmod.Wrapf(types.ErrIncorrectFailureToResubmit, "cannot resubmit failure without sudo payload; failureId = %d", failure.Id)
-	}
-
-	if _, err := k.wasmKeeper.Sudo(ctx, contractAddr, failure.SudoPayload); err != nil {
-		return errorsmod.Wrapf(types.ErrFailedToResubmitFailure, "cannot resubmit failure; failureId = %d; err = %s", failure.Id, err)
-	}
-
-	// Cleanup failure since we resubmitted it successfully
-	k.removeFailure(ctx, contractAddr, failure.Id)
-
-	return nil
-}
-
-func (k Keeper) removeFailure(ctx sdk.Context, contractAddr sdk.AccAddress, id uint64) {
-	store := k.storeService.OpenKVStore(ctx)
-	failureKey := types.GetFailureKey(contractAddr.String(), id)
-	_ = store.Delete(failureKey)
 }
 
 // RedactError removes non-determenistic details from the error returning just codespace and core

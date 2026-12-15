@@ -268,7 +268,6 @@ func (appKeepers *AppKeepers) NewAppKeepers(
 	appKeepers.ContractManagerKeeper = contractmanagermodulekeeper.NewKeeper(
 		appCodec,
 		runtime.NewKVStoreService(appKeepers.keys[contractmanagermoduletypes.StoreKey]),
-		appKeepers.WasmKeeper,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 

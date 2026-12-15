@@ -22,12 +22,29 @@ import (
 	"github.com/Nolus-Protocol/nolus-core/x/contractmanager/types"
 )
 
-func ContractManagerKeeper(t testing.TB, wasmKeeper types.WasmKeeper) (*keeper.Keeper, sdk.Context) {
+func ContractManagerKeeper(t testing.TB) (*keeper.Keeper, sdk.Context) {
+	t.Helper()
+	k, stateStore := newKeeper(t, false)
+	return k, sdk.NewContext(stateStore, tmproto.Header{}, false, log.NewNopLogger())
+}
+
+// CommittedContractManagerKeeper returns a keeper whose IAVL store has its params committed as
+// version 1, with the IAVL fast node index on or off.
+func CommittedContractManagerKeeper(t testing.TB, disableFastNode bool) (*keeper.Keeper, storetypes.CommitMultiStore) {
+	t.Helper()
+	k, stateStore := newKeeper(t, disableFastNode)
+	stateStore.Commit()
+	return k, stateStore
+}
+
+func newKeeper(t testing.TB, disableFastNode bool) (*keeper.Keeper, storetypes.CommitMultiStore) {
+	t.Helper()
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	memStoreKey := storetypes.NewMemoryStoreKey(types.MemStoreKey)
 
 	db := db2.NewMemDB()
 	stateStore := store.NewCommitMultiStore(db, log.NewNopLogger(), metrics2.NewNoOpMetrics())
+	stateStore.SetIAVLDisableFastNode(disableFastNode)
 	stateStore.MountStoreWithDB(storeKey, storetypes.StoreTypeIAVL, db)
 	stateStore.MountStoreWithDB(memStoreKey, storetypes.StoreTypeMemory, nil)
 	require.NoError(t, stateStore.LoadLatestVersion())
@@ -38,7 +55,6 @@ func ContractManagerKeeper(t testing.TB, wasmKeeper types.WasmKeeper) (*keeper.K
 	k := keeper.NewKeeper(
 		cdc,
 		runtime.NewKVStoreService(storeKey),
-		wasmKeeper,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 
@@ -48,5 +64,5 @@ func ContractManagerKeeper(t testing.TB, wasmKeeper types.WasmKeeper) (*keeper.K
 	err := k.SetParams(ctx, types.DefaultParams())
 	require.NoError(t, err)
 
-	return k, ctx
+	return k, stateStore
 }

@@ -8,11 +8,9 @@ import (
 	wasmvmtypes "github.com/CosmWasm/wasmvm/v3/types"
 	"github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
 	"github.com/Nolus-Protocol/nolus-core/wasmbinding/bindings"
 
-	contractmanagerkeeper "github.com/Nolus-Protocol/nolus-core/x/contractmanager/keeper"
 	ictxkeeper "github.com/Nolus-Protocol/nolus-core/x/interchaintxs/keeper"
 	ictxtypes "github.com/Nolus-Protocol/nolus-core/x/interchaintxs/types"
 	transferwrapperkeeper "github.com/Nolus-Protocol/nolus-core/x/transfer/keeper"
@@ -22,25 +20,22 @@ import (
 func CustomMessageDecorator(
 	ictx *ictxkeeper.Keeper,
 	transferKeeper transferwrapperkeeper.KeeperTransferWrapper,
-	contractmanagerKeeper *contractmanagerkeeper.Keeper,
 ) func(messenger wasmkeeper.Messenger) wasmkeeper.Messenger {
 	return func(old wasmkeeper.Messenger) wasmkeeper.Messenger {
 		return &CustomMessenger{
-			Keeper:                *ictx,
-			Wrapped:               old,
-			Ictxmsgserver:         ictxkeeper.NewMsgServerImpl(*ictx),
-			transferKeeper:        transferKeeper,
-			ContractmanagerKeeper: contractmanagerKeeper,
+			Keeper:         *ictx,
+			Wrapped:        old,
+			Ictxmsgserver:  ictxkeeper.NewMsgServerImpl(*ictx),
+			transferKeeper: transferKeeper,
 		}
 	}
 }
 
 type CustomMessenger struct {
-	Keeper                ictxkeeper.Keeper
-	Wrapped               wasmkeeper.Messenger
-	Ictxmsgserver         ictxtypes.MsgServer
-	transferKeeper        transferwrapperkeeper.KeeperTransferWrapper
-	ContractmanagerKeeper *contractmanagerkeeper.Keeper
+	Keeper         ictxkeeper.Keeper
+	Wrapped        wasmkeeper.Messenger
+	Ictxmsgserver  ictxtypes.MsgServer
+	transferKeeper transferwrapperkeeper.KeeperTransferWrapper
 }
 
 var _ wasmkeeper.Messenger = (*CustomMessenger)(nil)
@@ -65,9 +60,6 @@ func (m *CustomMessenger) DispatchMsg(ctx sdk.Context, contractAddr sdk.AccAddre
 		}
 		if contractMsg.IBCTransfer != nil {
 			return m.ibcTransfer(ctx, contractAddr, *contractMsg.IBCTransfer)
-		}
-		if contractMsg.ResubmitFailure != nil {
-			return m.resubmitFailure(ctx, contractAddr, contractMsg.ResubmitFailure)
 		}
 	}
 
@@ -222,39 +214,6 @@ func (m *CustomMessenger) performRegisterInterchainAccount(ctx sdk.Context, cont
 	}
 
 	return response, nil
-}
-
-func (m *CustomMessenger) resubmitFailure(ctx sdk.Context, contractAddr sdk.AccAddress, resubmitFailure *bindings.ResubmitFailure) ([]sdk.Event, [][]byte, [][]*types.Any, error) {
-	failure, err := m.ContractmanagerKeeper.GetFailure(ctx, contractAddr, resubmitFailure.FailureId)
-	if err != nil {
-		return nil, nil, nil, errors.Wrap(sdkerrors.ErrNotFound, "no failure found to resubmit")
-	}
-
-	err = m.ContractmanagerKeeper.ResubmitFailure(ctx, contractAddr, failure)
-	if err != nil {
-		ctx.Logger().Error("failed to resubmitFailure",
-			"from_address", contractAddr.String(),
-			"error", err,
-		)
-		return nil, nil, nil, errors.Wrap(err, "failed to resubmitFailure")
-	}
-
-	resp := bindings.ResubmitFailureResponse{FailureId: failure.Id}
-	data, err := json.Marshal(&resp)
-	if err != nil {
-		ctx.Logger().Error("json.Marshal: failed to marshal remove resubmitFailure response to JSON",
-			"from_address", contractAddr.String(),
-			"error", err,
-		)
-		return nil, nil, nil, errors.Wrap(err, "marshal json failed")
-	}
-
-	anyResp, err := types.NewAnyWithValue(failure)
-	if err != nil {
-		return nil, nil, nil, errors.Wrapf(err, "failed to convert {%T} to Any", failure)
-	}
-	msgResponses := [][]*types.Any{{anyResp}}
-	return nil, [][]byte{data}, msgResponses, nil
 }
 
 func getRegisterFee(fee sdk.Coins) sdk.Coins {

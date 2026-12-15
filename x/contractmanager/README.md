@@ -8,7 +8,9 @@ Hardens the sudo callbacks that CosmWasm contracts receive for IBC events
    exhaust block gas or halt packet processing (`ibc_middleware.go`).
 2. **Failure recording** — if a sudo callback errors or runs out of gas, the
    failure is persisted as a `Failure` instead of reverting the IBC flow. The
-   contract can later query and resubmit it.
+   contract can later query it; replaying a parked callback takes a governance
+   `sudo-contract` proposal carrying the failure's `sudo_payload`, which leaves
+   the `Failure` entry in place.
 
 Originally a Neutron module, internalized into nolus-core; see
 [ADR 20241025](../../doc/adr/20241025-decouple-and-minting-formula.md).
