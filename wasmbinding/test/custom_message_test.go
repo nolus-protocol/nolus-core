@@ -43,7 +43,6 @@ func (suite *CustomMessengerTestSuite) SetupTest() {
 	suite.messenger = &wasmbinding.CustomMessenger{}
 	suite.messenger.Ictxmsgserver = ictxkeeper.NewMsgServerImpl(*suite.nolus.InterchainTxsKeeper)
 	suite.messenger.Keeper = *suite.nolus.InterchainTxsKeeper
-	suite.messenger.ContractmanagerKeeper = suite.nolus.ContractManagerKeeper
 	suite.contractOwner = keeper.RandomAccountAddress(suite.T())
 
 	suite.contractKeeper = keeper.NewDefaultPermissionKeeper(&suite.nolus.WasmKeeper)
@@ -159,104 +158,10 @@ func (suite *CustomMessengerTestSuite) TestSubmitTxTooMuchTxs() {
 	suite.ErrorContains(err, "MsgSubmitTx contains more messages than allowed")
 }
 
-// func (suite *CustomMessengerTestSuite) TestResubmitFailureAck() {
-// 	// Add failure
-// 	packet := ibcchanneltypes.Packet{}
-// 	ack := ibcchanneltypes.Acknowledgement{
-// 		Response: &ibcchanneltypes.Acknowledgement_Result{Result: []byte("Result")},
-// 	}
-// 	payload, err := contractmanagerkeeper.PrepareSudoCallbackMessage(packet, &ack)
-// 	require.NoError(suite.T(), err)
-// 	failureID := suite.messenger.ContractmanagerKeeper.GetNextFailureIDKey(suite.ctx, suite.contractAddress.String())
-// 	suite.messenger.ContractmanagerKeeper.AddContractFailure(suite.ctx, suite.contractAddress.String(), payload, "test error")
-
-// 	// Craft message
-// 	msg := bindings.NolusMsg{
-// 		ResubmitFailure: &bindings.ResubmitFailure{
-// 			FailureId: failureID,
-// 		},
-// 	}
-
-// 	// Dispatch
-// 	data, err := suite.executeNolusMsg(suite.contractAddress, msg)
-// 	suite.NoError(err)
-
-// 	var expected contractmanagertypes.Failure
-// 	err = expected.Unmarshal(data)
-// 	suite.NoError(err)
-// 	suite.Equal(expected.Id, failureID)
-// }
-
-// func (suite *CustomMessengerTestSuite) TestResubmitFailureTimeout() {
-// 	// Store code and instantiate reflect contract
-// 	codeID := suite.StoreTestCode(suite.ctx, suite.contractOwner, "../testdata/reflect.wasm")
-// 	suite.contractAddress = suite.InstantiateTestContract(suite.ctx, suite.contractOwner, codeID)
-// 	suite.Require().NotEmpty(suite.contractAddress)
-
-// 	// Add failure
-// 	packet := ibcchanneltypes.Packet{}
-// 	payload, err := contractmanagerkeeper.PrepareSudoCallbackMessage(packet, nil)
-// 	require.NoError(suite.T(), err)
-// 	failureID := suite.messenger.ContractmanagerKeeper.GetNextFailureIDKey(suite.ctx, suite.contractAddress.String())
-// 	suite.messenger.ContractmanagerKeeper.AddContractFailure(suite.ctx, suite.contractAddress.String(), payload, "test error")
-
-// 	// Craft message
-// 	msg, err := json.Marshal(bindings.NolusMsg{
-// 		ResubmitFailure: &bindings.ResubmitFailure{
-// 			FailureId: failureID,
-// 		},
-// 	})
-// 	suite.NoError(err)
-
-// 	icaowner := suite.contractAddress.String() + ".0"
-
-// 	path := testutil.NewICAPath(suite.ChainA, suite.ChainB, icaowner)
-// 	suite.Coordinator.SetupConnections(path)
-
-// 	err = suite.SetupICAPath(path, icaowner)
-// 	suite.Require().NoError(err)
-
-// 	// Dispatch
-// 	events, data, _, err := suite.messenger.DispatchMsg(suite.ctx, suite.contractAddress, path.EndpointA.ChannelConfig.PortID, types.CosmosMsg{
-// 		Custom: msg,
-// 	})
-// 	suite.NoError(err)
-// 	suite.Nil(events)
-// 	expected, err := json.Marshal(&bindings.ResubmitFailureResponse{FailureId: failureID})
-// 	suite.NoError(err)
-// 	suite.Equal([][]uint8{expected}, data)
-// }
-
-// func (suite *CustomMessengerTestSuite) TestResubmitFailureFromDifferentContract() {
-// 	// Store code and instantiate reflect contract
-// 	codeID := suite.StoreTestCode(suite.ctx, suite.contractOwner, "../testdata/reflect.wasm")
-// 	suite.contractAddress = suite.InstantiateTestContract(suite.ctx, suite.contractOwner, codeID)
-// 	suite.Require().NotEmpty(suite.contractAddress)
-
-// 	// Add failure
-// 	packet := ibcchanneltypes.Packet{}
-// 	ack := ibcchanneltypes.Acknowledgement{
-// 		Response: &ibcchanneltypes.Acknowledgement_Error{Error: "ErrorSudoPayload"},
-// 	}
-// 	failureID := suite.messenger.ContractmanagerKeeper.GetNextFailureIDKey(suite.ctx, testutil.TestOwnerAddress)
-// 	payload, err := contractmanagerkeeper.PrepareSudoCallbackMessage(packet, &ack)
-// 	require.NoError(suite.T(), err)
-// 	suite.messenger.ContractmanagerKeeper.AddContractFailure(suite.ctx, testutil.TestOwnerAddress, payload, "test error")
-
-// 	// Craft message
-// 	msg, err := json.Marshal(bindings.NolusMsg{
-// 		ResubmitFailure: &bindings.ResubmitFailure{
-// 			FailureId: failureID,
-// 		},
-// 	})
-// 	suite.NoError(err)
-
-// 	// Dispatch
-// 	_, _, _, err = suite.messenger.DispatchMsg(suite.ctx, suite.contractAddress, suite.Path.EndpointA.ChannelConfig.PortID, types.CosmosMsg{
-// 		Custom: msg,
-// 	})
-// 	suite.ErrorContains(err, "no failure found to resubmit: not found")
-// }
+func (suite *CustomMessengerTestSuite) TestResubmitFailureRejected() {
+	_, err := suite.executeCustomMsg(suite.contractAddress, json.RawMessage(`{"resubmit_failure":{"failure_id":0}}`))
+	suite.ErrorIs(err, wasmtypes.ErrUnknownMsg, "a removed custom message fails the contract execution")
+}
 
 func (suite *CustomMessengerTestSuite) craftMarshaledMsgSubmitTxWithNumMsgs(numMsgs int, path *ibctesting.Path) (result []byte) {
 	msg := bindings.ProtobufAny{

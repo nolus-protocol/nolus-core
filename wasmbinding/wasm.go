@@ -22,7 +22,7 @@ func RegisterCustomPlugins(
 		Custom: CustomQuerier(wasmQueryPlugin),
 	})
 	messageHandlerDecoratorOpt := wasmkeeper.WithMessageHandlerDecorator(
-		CustomMessageDecorator(ictxKeeper, transfer, contractmanagerKeeper),
+		CustomMessageDecorator(ictxKeeper, transfer),
 	)
 
 	return []wasmkeeper.Option{
