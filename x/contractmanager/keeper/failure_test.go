@@ -67,7 +67,7 @@ func flattenFailures(items [][]types.Failure) []types.Failure {
 }
 
 func TestGetAllFailures(t *testing.T) {
-	k, ctx := keepertest.ContractManagerKeeper(t, nil)
+	k, ctx := keepertest.ContractManagerKeeper(t)
 	items := createNFailure(k, ctx, 10, 4)
 	flattenItems := flattenFailures(items)
 
@@ -82,7 +82,7 @@ func TestGetAllFailures(t *testing.T) {
 func TestAddGetFailure(t *testing.T) {
 	// test adding and getting failure
 	contractAddress := sdk.MustAccAddressFromBech32(testutil.TestOwnerAddress)
-	k, ctx := keepertest.ContractManagerKeeper(t, nil)
+	k, ctx := keepertest.ContractManagerKeeper(t)
 	failureID := k.GetNextFailureIDKey(ctx, contractAddress.String())
 	sudoPayload := []byte("payload")
 	k.AddContractFailure(ctx, contractAddress.String(), sudoPayload, "test error")

@@ -17,7 +17,6 @@ type (
 	Keeper struct {
 		cdc          codec.BinaryCodec
 		storeService store.KVStoreService
-		wasmKeeper   types.WasmKeeper
 		authority    string
 	}
 )
@@ -25,13 +24,11 @@ type (
 func NewKeeper(
 	cdc codec.BinaryCodec,
 	storeService store.KVStoreService,
-	wasmKeeper types.WasmKeeper,
 	authority string,
 ) *Keeper {
 	return &Keeper{
 		cdc:          cdc,
 		storeService: storeService,
-		wasmKeeper:   wasmKeeper,
 		authority:    authority,
 	}
 }

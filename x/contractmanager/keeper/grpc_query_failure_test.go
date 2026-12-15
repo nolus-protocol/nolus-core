@@ -20,7 +20,7 @@ import (
 var _ = strconv.IntSize
 
 func TestFailureQuerySingle(t *testing.T) {
-	k, ctx := keepertest.ContractManagerKeeper(t, nil)
+	k, ctx := keepertest.ContractManagerKeeper(t)
 	msgs := createNFailure(k, ctx, 2, 2)
 	for _, tc := range []struct {
 		desc     string
@@ -77,7 +77,7 @@ func TestFailureQuerySingle(t *testing.T) {
 }
 
 func TestFailureQueryPaginated(t *testing.T) {
-	k, ctx := keepertest.ContractManagerKeeper(t, nil)
+	k, ctx := keepertest.ContractManagerKeeper(t)
 	msgs := createNFailure(k, ctx, 5, 3)
 	flattenItems := flattenFailures(msgs)
 
