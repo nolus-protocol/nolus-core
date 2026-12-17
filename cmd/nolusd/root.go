@@ -112,7 +112,7 @@ var (
 		{
 			Section: "p2p",
 			Key:     "flush_throttle_timeout",
-			Value:   "80ms",
+			Value:   "10ms",
 		},
 		{
 			Section: "consensus",
