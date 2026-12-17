@@ -4,37 +4,61 @@ set -euxo pipefail
 
 mkdir -p tmp_deps
 
-#copy some deps to use their proto files to generate swagger
-declare -a deps=(
-    "github.com/cosmos/cosmos-sdk"
-    "github.com/CosmWasm/wasmd"
-    "github.com/cosmos/ibc-go/v11"
-    "github.com/cometbft/cometbft"
+#copy the proto modules of the deps whose query services the app serves
+declare -A deps=(
+    [cosmos-sdk]="github.com/cosmos/cosmos-sdk"
+    [wasmd]="github.com/CosmWasm/wasmd"
+    [ibc-go]="github.com/cosmos/ibc-go/v11"
 )
 
-for dep in "${deps[@]}"
+for name in "${!deps[@]}"
 do
-    go mod download $dep
-    path=$(go list -f '{{ .Dir }}' -m $dep); \
-    cp -r $path tmp_deps; \
+    go mod download ${deps[$name]}
+    path=$(go list -f '{{ .Dir }}' -m ${deps[$name]})
+    cp -r $path/proto tmp_deps/$name
 done
 
-proto_dirs=$(find ./proto ./tmp_deps -path -prune -o -name '*.proto' -print0 | xargs -0 -n1 dirname | sort | uniq)
-for dir in $proto_dirs; do
+# the query services with grpc-gateway routes registered in App.RegisterAPIRoutes;
+# keep in sync with ModuleBasics in app/modules.go
+declare -a query_files=(
+    "proto/nolus/mint/v1beta1/query.proto"
+    "proto/nolus/tax/v2/query.proto"
+    "proto/nolus/solanacarrier/v1/query.proto"
+    "proto/nolus/interchaintxs/v1/query.proto"
+    "proto/nolus/feerefunder/query.proto"
+    "proto/nolus/contractmanager/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/auth/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/authz/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/bank/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/base/node/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/base/tendermint/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/consensus/v1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/distribution/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/evidence/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/feegrant/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/gov/v1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/gov/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/slashing/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/staking/v1beta1/query.proto"
+    "tmp_deps/cosmos-sdk/cosmos/tx/v1beta1/service.proto"
+    "tmp_deps/cosmos-sdk/cosmos/upgrade/v1beta1/query.proto"
+    "tmp_deps/wasmd/cosmwasm/wasm/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/applications/interchain_accounts/controller/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/applications/interchain_accounts/host/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/applications/transfer/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/core/channel/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/core/channel/v2/query.proto"
+    "tmp_deps/ibc-go/ibc/core/client/v1/query.proto"
+    "tmp_deps/ibc-go/ibc/core/connection/v1/query.proto"
+)
 
-  # generate swagger files (filter query files)
-  query_file=$(find "${dir}" -maxdepth 1 \( -name 'query.proto' -o -name 'service.proto' \))
-  if [[ ! -z "$query_file" ]]; then
-    buf generate --template proto/buf.gen.swagger.yaml $query_file
-  fi
+for query_file in "${query_files[@]}"; do
+  buf generate --template proto/buf.gen.swagger.yaml $query_file
 done
 
-# Fix circular definition in cosmos b just removing them
-# jq 'del(.definitions["cosmos.tx.v1beta1.ModeInfo.Multi"].properties.mode_infos.items["$ref"])' ./tmp-swagger-gen/cosmos/tx/v1beta1/service.swagger.json > ./tmp-swagger-gen/cosmos/tx/v1beta1/fixed_service.swagger.json
-# jq 'del(.definitions["cosmos.autocli.v1.ServiceCommandDescriptor"].properties.sub_commands)' ./tmp-swagger-gen/cosmos/autocli/v1/query.swagger.json > ./tmp-swagger-gen/cosmos/autocli/v1/fixed_query.swagger.json
-
-# rm -rf ./tmp-swagger-gen/cosmos/tx/v1beta1/service.swagger.json
-# rm -rf ./tmp-swagger-gen/cosmos/autocli/v1/query.swagger.json
+# Fix circular definition in cosmos by just removing them
+jq 'del(.definitions["cosmos.tx.v1beta1.ModeInfo.Multi"].properties.mode_infos.items["$ref"])' ./tmp-swagger-gen/cosmos/tx/v1beta1/service.swagger.json > ./tmp-swagger-gen/cosmos/tx/v1beta1/fixed_service.swagger.json
+rm -rf ./tmp-swagger-gen/cosmos/tx/v1beta1/service.swagger.json
 
 # Convert all *.swagger.json files into a single folder _all
 files=$(find ./tmp-swagger-gen -name '*.swagger.json' -print0 | xargs -0)
