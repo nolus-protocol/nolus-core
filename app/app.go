@@ -147,6 +147,8 @@ func New(
 	bApp.SetVersion(version.Version)
 	bApp.SetInterfaceRegistry(interfaceRegistry)
 	bApp.SetTxEncoder(encodingConfig.TxConfig.TxEncoder())
+	// The SDK default disables the block gas meter; Nolus keeps enforcing the consensus block.max_gas.
+	bApp.SetDisableBlockGasMeter(false)
 
 	app := &App{
 		BaseApp:           bApp,
