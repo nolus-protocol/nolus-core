@@ -5,8 +5,14 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmTypes "github.com/CosmWasm/wasmd/x/wasm/types"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/mldsa65"
+	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
+	"github.com/cosmos/cosmos-sdk/crypto/types/multisig"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/tx/signing"
 	"github.com/cosmos/cosmos-sdk/x/auth/ante"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	ibcante "github.com/cosmos/ibc-go/v11/modules/core/ante"
 	"github.com/cosmos/ibc-go/v11/modules/core/keeper"
 
@@ -63,11 +69,35 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		taxkeeper.NewDeductTaxDecorator(options.AccountKeeper, options.BankKeeper, options.TaxKeeper),
 		ante.NewSetPubKeyDecorator(options.AccountKeeper), // SetPubKeyDecorator must be called before all signature verification decorators
 		ante.NewValidateSigCountDecorator(options.AccountKeeper),
-		ante.NewSigGasConsumeDecorator(options.AccountKeeper, sigGasConsumer),
+		// ML-DSA-65 account keys stay disabled until the account-migration design enables them
+		ante.NewSigGasConsumeDecorator(options.AccountKeeper, rejectMlDsa65Signers(sigGasConsumer)),
 		ante.NewSigVerificationDecorator(options.AccountKeeper, options.SignModeHandler, options.SigVerifyOptions...),
 		ante.NewIncrementSequenceDecorator(options.AccountKeeper),
 		ibcante.NewRedundantRelayDecorator(options.IBCKeeper),
 	}
 
 	return sdk.ChainAnteDecorators(anteDecorators...), nil
+}
+
+func rejectMlDsa65Signers(next ante.SignatureVerificationGasConsumer) ante.SignatureVerificationGasConsumer {
+	return func(meter storetypes.GasMeter, sig signing.SignatureV2, params authtypes.Params) error {
+		if containsMlDsa65(sig.PubKey) {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidPubKey, "ml_dsa_65 account keys are not accepted")
+		}
+		return next(meter, sig, params)
+	}
+}
+
+func containsMlDsa65(pubKey cryptotypes.PubKey) bool {
+	switch pubKey := pubKey.(type) {
+	case *mldsa65.PubKey:
+		return true
+	case multisig.PubKey:
+		for _, subKey := range pubKey.GetPubKeys() {
+			if containsMlDsa65(subKey) {
+				return true
+			}
+		}
+	}
+	return false
 }
