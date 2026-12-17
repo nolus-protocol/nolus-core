@@ -29,9 +29,10 @@ func CreateUpgradeHandler(
 		poolAddr := authtypes.NewModuleAddress(stakingtypes.KeyRotationFeePoolName)
 		if acc := ak.AccountKeeper.GetAccount(ctx, poolAddr); acc != nil {
 			if _, isModule := acc.(sdk.ModuleAccountI); !isModule {
+				perms := ak.AccountKeeper.GetModulePermissions()[stakingtypes.KeyRotationFeePoolName].GetPermissions()
 				ak.AccountKeeper.SetModuleAccount(ctx, authtypes.NewModuleAccount(
 					authtypes.NewBaseAccount(poolAddr, nil, acc.GetAccountNumber(), acc.GetSequence()),
-					stakingtypes.KeyRotationFeePoolName, authtypes.Burner))
+					stakingtypes.KeyRotationFeePoolName, perms...))
 			}
 		}
 
