@@ -4,19 +4,18 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"io"
 	nativelog "log"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"cosmossdk.io/log"
-	"cosmossdk.io/store"
-	"cosmossdk.io/store/snapshots"
-	snapshottypes "cosmossdk.io/store/snapshots/types"
-	storetypes "cosmossdk.io/store/types"
+	"cosmossdk.io/log/v2"
 	confixcmd "cosmossdk.io/tools/confix/cmd"
-	"cosmossdk.io/x/tx/signing/aminojson"
+	"github.com/cosmos/cosmos-sdk/store/v2"
+	"github.com/cosmos/cosmos-sdk/store/v2/snapshots"
+	snapshottypes "github.com/cosmos/cosmos-sdk/store/v2/snapshots/types"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+	"github.com/cosmos/cosmos-sdk/x/tx/signing/aminojson"
 
 	"github.com/CosmWasm/wasmd/x/wasm"
 
@@ -34,16 +33,13 @@ import (
 	"github.com/cosmos/cosmos-sdk/client/pruning"
 	"github.com/cosmos/cosmos-sdk/client/rpc"
 	"github.com/cosmos/cosmos-sdk/client/snapshot"
-	"github.com/cosmos/cosmos-sdk/crypto/keyring"
 	"github.com/cosmos/cosmos-sdk/server"
 	serverconfig "github.com/cosmos/cosmos-sdk/server/config"
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	"github.com/cosmos/cosmos-sdk/types/module"
-	"github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authcmd "github.com/cosmos/cosmos-sdk/x/auth/client/cli"
 	"github.com/cosmos/cosmos-sdk/x/auth/tx"
-	authtxconfig "github.com/cosmos/cosmos-sdk/x/auth/tx/config"
 	"github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/genutil"
@@ -65,7 +61,6 @@ type (
 	AppBuilder func(
 		logger log.Logger,
 		database db.DB,
-		traceStore io.Writer,
 		loadLatest bool,
 		skipUpgradeHeights map[int64]bool,
 		homePath string,
@@ -152,7 +147,6 @@ func NewRootCmd(
 	tempApp := app.New(
 		log.NewNopLogger(),
 		db.NewMemDB(),
-		nil,
 		true,
 		nil,
 		tempDir,
@@ -212,11 +206,9 @@ templates and example invocations, run:
 					FileResolver: signingOpts.FileResolver,
 					TypeResolver: signingOpts.TypeResolver,
 				})
-				enabledSignModes := append(tx.DefaultSignModes, signing.SignMode_SIGN_MODE_TEXTUAL)
 				txConfigOpts := tx.ConfigOptions{
-					EnabledSignModes:           enabledSignModes,
-					TextualCoinMetadataQueryFn: authtxconfig.NewGRPCCoinMetadataQueryFn(initClientCtx),
-					CustomSignModes:            app.CustomSignModeHandlers(aminoHandler, nil),
+					EnabledSignModes: tx.DefaultSignModes,
+					CustomSignModes:  app.CustomSignModeHandlers(aminoHandler, nil),
 				}
 				txConfig, err := tx.NewTxConfigWithOptions(
 					initClientCtx.Codec,
@@ -246,10 +238,6 @@ templates and example invocations, run:
 
 	autoCliOpts := tempApp.AutoCliOpts()
 	initClientCtx, err := config.ReadDefaultValuesFromDefaultClientConfig(initClientCtx)
-	if err != nil {
-		panic(err)
-	}
-	autoCliOpts.Keyring, err = keyring.NewAutoCLIKeyring(initClientCtx.Keyring)
 	if err != nil {
 		panic(err)
 	}
@@ -432,7 +420,6 @@ func overwriteFlagDefaults(c *cobra.Command, defaults map[string]string) {
 func (a appCreator) newApp(
 	logger log.Logger,
 	database db.DB,
-	traceStore io.Writer,
 	appOpts servertypes.AppOptions,
 ) servertypes.Application {
 	var cache storetypes.MultiStorePersistentCache
@@ -481,7 +468,6 @@ func (a appCreator) newApp(
 	return app.New(
 		logger,
 		database,
-		traceStore,
 		true,
 		skipUpgradeHeights,
 		cast.ToString(appOpts.Get(flags.FlagHome)),
@@ -507,7 +493,6 @@ func (a appCreator) newApp(
 func (a appCreator) appExport(
 	logger log.Logger,
 	database db.DB,
-	traceStore io.Writer,
 	height int64,
 	forZeroHeight bool,
 	jailAllowedAddrs []string,
@@ -524,7 +509,6 @@ func (a appCreator) appExport(
 	exportableApp = app.New(
 		logger,
 		database,
-		traceStore,
 		height == -1, // -1: no height provided
 		map[int64]bool{},
 		homePath,

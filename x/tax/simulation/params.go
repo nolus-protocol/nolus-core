@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math/rand"
 
-	legacytypes "github.com/Nolus-Protocol/nolus-core/x/tax/types"
 	types "github.com/Nolus-Protocol/nolus-core/x/tax/typesv2"
 	"github.com/cosmos/cosmos-sdk/x/simulation"
 
@@ -15,7 +14,7 @@ import (
 // on the simulation.
 func ParamChanges(r *rand.Rand) []simtypes.LegacyParamChange {
 	return []simtypes.LegacyParamChange{
-		simulation.NewSimLegacyParamChange(types.ModuleName, string(legacytypes.KeyFeeRate),
+		simulation.NewSimLegacyParamChange(types.ModuleName, keyFeeRate,
 			func(r *rand.Rand) string {
 				return fmt.Sprint(GenRandomFeeRate(r))
 			},

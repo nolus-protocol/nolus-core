@@ -1,22 +1,17 @@
 package keeper
 
 import (
-	"github.com/Nolus-Protocol/nolus-core/x/tax/exported"
 	v4 "github.com/Nolus-Protocol/nolus-core/x/tax/migrations/v4"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
 // Migrator is a struct for handling in-place state migrations.
 type Migrator struct {
-	keeper         Keeper
-	legacySubspace exported.Subspace
+	keeper Keeper
 }
 
-func NewMigrator(k Keeper, ss exported.Subspace) Migrator {
-	return Migrator{
-		keeper:         k,
-		legacySubspace: ss,
-	}
+func NewMigrator(k Keeper) Migrator {
+	return Migrator{keeper: k}
 }
 
 // Migrate3to4 migrates the x/tax module state from the consensus version 3 to

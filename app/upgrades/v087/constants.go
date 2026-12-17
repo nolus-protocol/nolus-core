@@ -1,7 +1,7 @@
 package v087
 
 import (
-	store "cosmossdk.io/store/types"
+	store "github.com/cosmos/cosmos-sdk/store/v2/types"
 
 	"github.com/Nolus-Protocol/nolus-core/app/upgrades"
 )

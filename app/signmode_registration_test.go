@@ -21,7 +21,6 @@ func TestTxConfigRegistersEverySignMode(t *testing.T) {
 		{"direct", signingv1beta1.SignMode_SIGN_MODE_DIRECT},
 		{"direct aux", signingv1beta1.SignMode_SIGN_MODE_DIRECT_AUX},
 		{"legacy amino json", signingv1beta1.SignMode_SIGN_MODE_LEGACY_AMINO_JSON},
-		{"textual", signingv1beta1.SignMode_SIGN_MODE_TEXTUAL},
 		{"eip 191", signingv1beta1.SignMode_SIGN_MODE_EIP_191}, //nolint:staticcheck
 		{"solana offchain", signingv1beta1.SignMode_SIGN_MODE_SOLANA_OFFCHAIN},
 		{"solana tx carrier", signingv1beta1.SignMode_SIGN_MODE_SOLANA_TX_CARRIER},

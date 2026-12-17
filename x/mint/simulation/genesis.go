@@ -14,6 +14,9 @@ import (
 	"github.com/Nolus-Protocol/nolus-core/x/mint/types"
 )
 
+// keyMaxMintableNanoseconds names the simulated parameter; it was the x/params key of the field.
+const keyMaxMintableNanoseconds = "MaxMintableNanoseconds"
+
 // GenMaxMintableNanoseconds generates random MaxMintableNanoseconds in range [1-60).
 func GenMaxMintableNanoseconds(r *rand.Rand) sdkmath.Uint {
 	return sdkmath.NewUint(uint64(time.Second.Nanoseconds() * int64(r.Intn(59)+1)))
@@ -24,7 +27,7 @@ func RandomizedGenState(simState *module.SimulationState) {
 	// minter
 	var maxMintableNSecs sdkmath.Uint
 	simState.AppParams.GetOrGenerate(
-		string(types.KeyMaxMintableNanoseconds), &maxMintableNSecs, simState.Rand,
+		keyMaxMintableNanoseconds, &maxMintableNSecs, simState.Rand,
 		func(r *rand.Rand) { maxMintableNSecs = GenMaxMintableNanoseconds(r) },
 	)
 	mintDenom := sdk.DefaultBondDenom

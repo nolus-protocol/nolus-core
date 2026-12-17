@@ -1,7 +1,6 @@
 package interchaintxs
 
 import (
-	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/testutil/sims"
 	"github.com/cosmos/cosmos-sdk/types/module"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
@@ -16,7 +15,6 @@ var (
 	_ = interchaintxssimulation.FindAccount
 	_ = sims.StakePerAccount
 	_ = simulation.MsgEntryKind
-	_ = baseapp.Paramspace
 )
 
 // GenerateGenesisState creates a randomized GenState of the module.

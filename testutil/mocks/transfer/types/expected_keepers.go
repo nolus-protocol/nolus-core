@@ -9,7 +9,9 @@ import (
 	reflect "reflect"
 
 	types "github.com/cosmos/cosmos-sdk/types"
-	types0 "github.com/cosmos/ibc-go/v10/modules/core/04-channel/types"
+	types0 "github.com/cosmos/ibc-go/v11/modules/core/02-client/types"
+	types1 "github.com/cosmos/ibc-go/v11/modules/core/04-channel/types"
+	exported "github.com/cosmos/ibc-go/v11/modules/core/exported"
 	gomock "github.com/golang/mock/gomock"
 )
 
@@ -112,10 +114,10 @@ func (m *MockChannelKeeper) EXPECT() *MockChannelKeeperMockRecorder {
 }
 
 // GetAllChannelsWithPortPrefix mocks base method.
-func (m *MockChannelKeeper) GetAllChannelsWithPortPrefix(ctx types.Context, portPrefix string) []types0.IdentifiedChannel {
+func (m *MockChannelKeeper) GetAllChannelsWithPortPrefix(ctx types.Context, portPrefix string) []types1.IdentifiedChannel {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetAllChannelsWithPortPrefix", ctx, portPrefix)
-	ret0, _ := ret[0].([]types0.IdentifiedChannel)
+	ret0, _ := ret[0].([]types1.IdentifiedChannel)
 	return ret0
 }
 
@@ -125,11 +127,26 @@ func (mr *MockChannelKeeperMockRecorder) GetAllChannelsWithPortPrefix(ctx, portP
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllChannelsWithPortPrefix", reflect.TypeOf((*MockChannelKeeper)(nil).GetAllChannelsWithPortPrefix), ctx, portPrefix)
 }
 
+// GetAppVersion mocks base method.
+func (m *MockChannelKeeper) GetAppVersion(ctx types.Context, portID, channelID string) (string, bool) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAppVersion", ctx, portID, channelID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	return ret0, ret1
+}
+
+// GetAppVersion indicates an expected call of GetAppVersion.
+func (mr *MockChannelKeeperMockRecorder) GetAppVersion(ctx, portID, channelID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAppVersion", reflect.TypeOf((*MockChannelKeeper)(nil).GetAppVersion), ctx, portID, channelID)
+}
+
 // GetChannel mocks base method.
-func (m *MockChannelKeeper) GetChannel(ctx types.Context, srcPort, srcChan string) (types0.Channel, bool) {
+func (m *MockChannelKeeper) GetChannel(ctx types.Context, srcPort, srcChan string) (types1.Channel, bool) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetChannel", ctx, srcPort, srcChan)
-	ret0, _ := ret[0].(types0.Channel)
+	ret0, _ := ret[0].(types1.Channel)
 	ret1, _ := ret[1].(bool)
 	return ret0, ret1
 }
@@ -167,6 +184,35 @@ func (m *MockChannelKeeper) HasChannel(ctx types.Context, portID, channelID stri
 func (mr *MockChannelKeeperMockRecorder) HasChannel(ctx, portID, channelID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HasChannel", reflect.TypeOf((*MockChannelKeeper)(nil).HasChannel), ctx, portID, channelID)
+}
+
+// SendPacket mocks base method.
+func (m *MockChannelKeeper) SendPacket(ctx types.Context, sourcePort, sourceChannel string, timeoutHeight types0.Height, timeoutTimestamp uint64, data []byte) (uint64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SendPacket", ctx, sourcePort, sourceChannel, timeoutHeight, timeoutTimestamp, data)
+	ret0, _ := ret[0].(uint64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendPacket indicates an expected call of SendPacket.
+func (mr *MockChannelKeeperMockRecorder) SendPacket(ctx, sourcePort, sourceChannel, timeoutHeight, timeoutTimestamp, data interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendPacket", reflect.TypeOf((*MockChannelKeeper)(nil).SendPacket), ctx, sourcePort, sourceChannel, timeoutHeight, timeoutTimestamp, data)
+}
+
+// WriteAcknowledgement mocks base method.
+func (m *MockChannelKeeper) WriteAcknowledgement(ctx types.Context, packet exported.PacketI, ack exported.Acknowledgement) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WriteAcknowledgement", ctx, packet, ack)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// WriteAcknowledgement indicates an expected call of WriteAcknowledgement.
+func (mr *MockChannelKeeperMockRecorder) WriteAcknowledgement(ctx, packet, ack interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WriteAcknowledgement", reflect.TypeOf((*MockChannelKeeper)(nil).WriteAcknowledgement), ctx, packet, ack)
 }
 
 // MockAccountKeeper is a mock of AccountKeeper interface.

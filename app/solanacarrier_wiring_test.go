@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	upgradetypes "cosmossdk.io/x/upgrade/types"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/types/module"
+	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 
 	v086 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v086"
