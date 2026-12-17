@@ -2,7 +2,7 @@ version: v1
 plugins:
   - name: gocosmos
     out: ..
-    opt: plugins=grpc,Mgoogle/protobuf/any.proto=github.com/cosmos/cosmos-sdk/codec/types,Mibc/applications/transfer/v1/transfer.proto=github.com/cosmos/ibc-go/v11/modules/apps/transfer/types,Mibc/applications/transfer/v1/query.proto=github.com/cosmos/ibc-go/v11/modules/apps/transfer/types,Mibc/core/client/v1/client.proto=github.com/cosmos/ibc-go/v11/modules/core/02-client/types
+    opt: plugins=grpc,Mgoogle/protobuf/any.proto=github.com/cosmos/cosmos-sdk/codec/types
   - name: grpc-gateway
     out: ..
-    opt: logtostderr=true,allow_colon_final_segments=true,Mibc/applications/transfer/v1/transfer.proto=github.com/cosmos/ibc-go/v11/modules/apps/transfer/types,Mibc/applications/transfer/v1/query.proto=github.com/cosmos/ibc-go/v11/modules/apps/transfer/types,Mibc/core/client/v1/client.proto=github.com/cosmos/ibc-go/v11/modules/core/02-client/types
+    opt: logtostderr=true,allow_colon_final_segments=true

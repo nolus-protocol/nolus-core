@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package ibc.core.client.v1;
 
-option go_package = "github.com/cosmos/ibc-go/v10/modules/core/02-client/types";
+option go_package = "github.com/cosmos/ibc-go/v11/modules/core/02-client/types";
 
 import "gogoproto/gogo.proto";
 import "google/protobuf/any.proto";
@@ -63,4 +63,10 @@ message Params {
   // and interacted with. If a client type is removed from the allowed clients list, usage
   // of this client will be disabled until it is added again to the list.
   repeated string allowed_clients = 1;
+
+  // solana_allowed_relayers is the global allowlist of relayer addresses permitted
+  // to interact with Solana light clients. Fail-closed: an empty list admits no
+  // relayer, so it must be configured (via governance or at genesis) before a
+  // Solana client is created. Non-Solana clients are unaffected.
+  repeated string solana_allowed_relayers = 2;
 }
