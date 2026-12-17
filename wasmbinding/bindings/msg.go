@@ -3,7 +3,6 @@ package bindings
 
 import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	paramChange "github.com/cosmos/cosmos-sdk/x/params/types/proposal"
 
 	feetypes "github.com/Nolus-Protocol/nolus-core/x/feerefunder/types"
 	transferwrappertypes "github.com/Nolus-Protocol/nolus-core/x/transfer/types"
@@ -45,12 +44,6 @@ type RegisterInterchainAccount struct {
 type RegisterInterchainAccountResponse struct {
 	ChannelId string `json:"channel_id"`
 	PortId    string `json:"port_id"`
-}
-
-type ParamChangeProposal struct {
-	Title        string                    `json:"title"`
-	Description  string                    `json:"description"`
-	ParamChanges []paramChange.ParamChange `json:"param_changes"`
 }
 
 type SoftwareUpgradeProposal struct {

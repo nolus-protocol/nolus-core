@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	upgradetypes "cosmossdk.io/x/upgrade/types"
+	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 
 	v087 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v087"
 	"github.com/Nolus-Protocol/nolus-core/solanacarrier"

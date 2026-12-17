@@ -1,8 +1,8 @@
 package app
 
 import (
-	txsigning "cosmossdk.io/x/tx/signing"
-	"cosmossdk.io/x/tx/signing/aminojson"
+	txsigning "github.com/cosmos/cosmos-sdk/x/tx/signing"
+	"github.com/cosmos/cosmos-sdk/x/tx/signing/aminojson"
 
 	"github.com/Nolus-Protocol/nolus-core/eip191"
 	"github.com/Nolus-Protocol/nolus-core/solanacarrier"

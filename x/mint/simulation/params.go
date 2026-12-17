@@ -16,7 +16,7 @@ import (
 // on the simulation.
 func ParamChanges(r *rand.Rand) []simtypes.LegacyParamChange {
 	return []simtypes.LegacyParamChange{
-		simulation.NewSimLegacyParamChange(types.ModuleName, string(types.KeyMaxMintableNanoseconds),
+		simulation.NewSimLegacyParamChange(types.ModuleName, keyMaxMintableNanoseconds,
 			func(r *rand.Rand) string {
 				return fmt.Sprintf("\"%s\"", GenMaxMintableNanoseconds(r).String())
 			},
