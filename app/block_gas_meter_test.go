@@ -87,7 +87,6 @@ func TestBlockGasMeterIsEnforcedAfterTheV0100Upgrade(t *testing.T) {
 	require.Contains(t, res.TxResults[1].Log, "no block gas left to run tx", "the block gas meter still refuses the second tx")
 }
 
-// gasLimitedTx returns a tx whose gas limit equals the block max gas and whose size alone costs more than that.
 func gasLimitedTx(t *testing.T, nolusApp *app.App) []byte {
 	t.Helper()
 	txConfig := nolusApp.GetTxConfig()

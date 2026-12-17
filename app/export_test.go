@@ -15,6 +15,7 @@ func TestZeroHeightExportKeepsTheValidatorSet(t *testing.T) {
 
 	exported, err := nolusApp.ExportAppStateAndValidators(true, nil, nil)
 	require.NoError(t, err, "zero-height export succeeds")
+	// Partial comparison: ConsensusParams and the content of AppState and Validators are deliberately not asserted.
 	require.Equal(t, int64(0), exported.Height, "zero-height export restarts at height 0")
 	require.Len(t, exported.Validators, 1, "the single genesis validator is exported")
 	require.NotEmpty(t, exported.AppState, "app state is exported")

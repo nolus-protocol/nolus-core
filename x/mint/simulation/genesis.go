@@ -14,7 +14,6 @@ import (
 	"github.com/Nolus-Protocol/nolus-core/x/mint/types"
 )
 
-// keyMaxMintableNanoseconds names the simulated parameter; it was the x/params key of the field.
 const keyMaxMintableNanoseconds = "MaxMintableNanoseconds"
 
 // GenMaxMintableNanoseconds generates random MaxMintableNanoseconds in range [1-60).

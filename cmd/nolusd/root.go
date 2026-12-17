@@ -600,8 +600,6 @@ var tempDir = func() string {
 	return dir
 }
 
-// overwriteConfigTomlValues sets every key of recommendedConfigTomlValues that differs, in viper and in config.toml.
-// A missing config.toml is a no-op and a read-only one is only reported; it errors when the file cannot be read or rewritten.
 func overwriteConfigTomlValues(serverCtx *server.Context) error {
 	// Get paths to config.toml and config parent directory
 	rootDir := serverCtx.Viper.GetString(tmcli.HomeFlag)
@@ -660,8 +658,6 @@ func overwriteConfigTomlValues(serverCtx *server.Context) error {
 	return nil
 }
 
-// overwriteAppTomlValues sets every key of recommendedAppTomlValues that differs, in viper and in app.toml.
-// A missing app.toml is a no-op and a read-only one is only reported; it errors when the file cannot be read or rewritten.
 func overwriteAppTomlValues(serverCtx *server.Context) error {
 	// Get paths to app.toml and config parent directory
 	rootDir := serverCtx.Viper.GetString(tmcli.HomeFlag)

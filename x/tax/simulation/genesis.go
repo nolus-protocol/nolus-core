@@ -9,7 +9,6 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 )
 
-// keyFeeRate names the simulated parameter; it was the x/params key of the field.
 const keyFeeRate = "FeeRate"
 
 // GenRandomFeeRate generates random FeeRate in range [0-100].
