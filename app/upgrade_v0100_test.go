@@ -21,6 +21,7 @@ import (
 
 	"github.com/Nolus-Protocol/nolus-core/app/params"
 	v0100 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v0100"
+	minttypes "github.com/Nolus-Protocol/nolus-core/x/mint/types"
 )
 
 func TestV0100IsRegisteredWithoutStoreUpgrades(t *testing.T) {
@@ -79,7 +80,6 @@ func TestV0100UpgradeHandlerMigratesV090State(t *testing.T) {
 	tests := []struct {
 		name        string
 		poolAccount func() sdk.AccountI
-		wantErr     error
 	}{
 		{name: "no account at the key rotation fee pool address"},
 		{
@@ -93,7 +93,6 @@ func TestV0100UpgradeHandlerMigratesV090State(t *testing.T) {
 			poolAccount: func() sdk.AccountI {
 				return authtypes.NewBaseAccountWithAddress(poolAddr)
 			},
-			wantErr: v0100.ErrKeyRotationFeePoolOccupied,
 		},
 	}
 
@@ -107,15 +106,6 @@ func TestV0100UpgradeHandlerMigratesV090State(t *testing.T) {
 
 			handler := v0100.CreateUpgradeHandler(testApp.mm, testApp.configurator, &testApp.AppKeepers, testApp.appCodec)
 			vm, err := handler(ctx, upgradetypes.Plan{Name: v0100.UpgradeName}, fromVM)
-
-			if tc.wantErr != nil {
-				require.ErrorIs(t, err, tc.wantErr, "the handler refuses to run")
-				require.Equal(t, fromVM, vm, "no migration runs")
-				stakingParams, err := testApp.StakingKeeper.GetParams(ctx)
-				require.NoError(t, err, "the staking params decode")
-				require.True(t, stakingParams.KeyRotationFee.Amount.IsNil(), "the staking params are not migrated")
-				return
-			}
 
 			require.NoError(t, err, "the v0.10.0 handler succeeds")
 			require.Equal(t, testApp.mm.GetVersionMap(), vm, "every module ends at its current consensus version and the removed modules drop out")
@@ -141,16 +131,46 @@ func TestV0100UpgradeHandlerMigratesV090State(t *testing.T) {
 			require.NoError(t, err, "the queue marker encodes")
 			require.Equal(t, wantQueueValue, queue.Get(feegrantQueueKey), "the empty feegrant expiry entry is rewritten")
 
-			pool, perms := testApp.AccountKeeper.GetModuleAccountAndPermissions(ctx, stakingtypes.KeyRotationFeePoolName)
-			require.Equal(t, poolAddr, pool.GetAddress(), "the key rotation fee pool is a module account")
-			require.Equal(t, []string{authtypes.Burner}, perms, "the key rotation fee pool can burn")
+			pool := testApp.AccountKeeper.GetAccount(ctx, poolAddr)
+			if tc.poolAccount == nil {
+				require.Nil(t, pool, "the key rotation fee pool is created on first use, not by the upgrade")
+				return
+			}
+			poolModule, isModule := pool.(sdk.ModuleAccountI)
+			require.True(t, isModule, "the key rotation fee pool is a module account")
+			require.Equal(t, []string{authtypes.Burner}, poolModule.GetPermissions(), "the key rotation fee pool can burn")
 		})
 	}
 }
 
+func TestV0100UpgradeSurvivesASendToTheKeyRotationFeePoolAddress(t *testing.T) {
+	testApp, ctx := CreateTestApp(true, t.TempDir())
+	fromVM := writeV090State(t, testApp, ctx)
+
+	poolAddr := authtypes.NewModuleAddress(stakingtypes.KeyRotationFeePoolName)
+	dust := sdk.NewCoins(sdk.NewCoin(params.DefaultBondDenom, sdkmath.NewInt(1)))
+	require.NoError(t, testApp.BankKeeper.MintCoins(ctx, minttypes.ModuleName, dust), "the dust is minted")
+	require.NoError(t, testApp.BankKeeper.SendCoins(ctx, authtypes.NewModuleAddress(minttypes.ModuleName), poolAddr, dust),
+		"a v0.9.0 send to the not yet blocked pool address succeeds")
+	squatted := testApp.AccountKeeper.GetAccount(ctx, poolAddr)
+	require.NotNil(t, squatted, "the send creates an account at the pool address")
+	_, isModule := squatted.(sdk.ModuleAccountI)
+	require.False(t, isModule, "the send leaves an ordinary account at the pool address")
+
+	handler := v0100.CreateUpgradeHandler(testApp.mm, testApp.configurator, &testApp.AppKeepers, testApp.appCodec)
+	_, err := handler(ctx, upgradetypes.Plan{Name: v0100.UpgradeName}, fromVM)
+	require.NoError(t, err, "a send to the pool address before the upgrade must not halt the chain at the upgrade height")
+
+	pool, isModule := testApp.AccountKeeper.GetAccount(ctx, poolAddr).(sdk.ModuleAccountI)
+	require.True(t, isModule, "the ordinary account at the pool address becomes the key rotation fee pool module account")
+	require.Equal(t, stakingtypes.KeyRotationFeePoolName, pool.GetName(), "the module account is the key rotation fee pool")
+	require.Equal(t, []string{authtypes.Burner}, pool.GetPermissions(), "the key rotation fee pool can burn")
+	require.Equal(t, squatted.GetAccountNumber(), pool.GetAccountNumber(), "the account keeps its account number")
+	require.Equal(t, dust, testApp.BankKeeper.GetAllBalances(ctx, poolAddr), "the balance stays at the pool address")
+}
+
 var feegrantQueueKey = []byte{0x01, 0xAA}
 
-// writeV090State stores the state the v0.10.0 migrations read as v0.9.0 left it and returns the v0.9.0 version map.
 func writeV090State(t *testing.T, a *App, ctx sdk.Context) module.VersionMap {
 	t.Helper()
 
@@ -173,7 +193,6 @@ func writeV090State(t *testing.T, a *App, ctx sdk.Context) module.VersionMap {
 	return vm
 }
 
-// withoutField drops every occurrence of a field from a protobuf message encoding.
 func withoutField(t *testing.T, bz []byte, field protowire.Number) []byte {
 	t.Helper()
 	out := make([]byte, 0, len(bz))

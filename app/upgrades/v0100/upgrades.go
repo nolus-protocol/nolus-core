@@ -14,8 +14,9 @@ import (
 	"github.com/Nolus-Protocol/nolus-core/app/keepers"
 )
 
-// CreateUpgradeHandler for v0.10.0 runs the module migrations of the SDK v0.55 move. It fails with
-// ErrKeyRotationFeePoolOccupied when an ordinary account holds the staking key rotation fee pool address.
+// CreateUpgradeHandler for v0.10.0 runs the module migrations of the SDK v0.55 move. An ordinary account at the
+// staking key rotation fee pool address becomes that Burner module account, keeping its account number,
+// sequence and balance.
 func CreateUpgradeHandler(
 	mm *module.Manager,
 	configurator module.Configurator,
@@ -28,7 +29,9 @@ func CreateUpgradeHandler(
 		poolAddr := authtypes.NewModuleAddress(stakingtypes.KeyRotationFeePoolName)
 		if acc := ak.AccountKeeper.GetAccount(ctx, poolAddr); acc != nil {
 			if _, isModule := acc.(sdk.ModuleAccountI); !isModule {
-				return vm, fmt.Errorf("%s: %w: %s", UpgradeName, ErrKeyRotationFeePoolOccupied, poolAddr)
+				ak.AccountKeeper.SetModuleAccount(ctx, authtypes.NewModuleAccount(
+					authtypes.NewBaseAccount(poolAddr, nil, acc.GetAccountNumber(), acc.GetSequence()),
+					stakingtypes.KeyRotationFeePoolName, authtypes.Burner))
 			}
 		}
 
