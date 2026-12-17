@@ -31,6 +31,7 @@ func (app *App) ExportAppStateAndValidators(
 		if err != nil {
 			return servertypes.ExportedApp{}, err
 		}
+		ctx = ctx.WithBlockHeight(height)
 	}
 
 	genState, err := app.mm.ExportGenesisForModules(ctx, app.appCodec, modulesToExport)
@@ -230,6 +231,10 @@ func (app *App) prepForZeroHeightGenesis(ctx sdk.Context, jailAllowedAddrs []str
 
 	if _, err := app.StakingKeeper.ApplyAndReturnValidatorSetUpdates(ctx); err != nil {
 		panic(err)
+	}
+
+	if err := app.StakingKeeper.PrepareConsKeyRotationsForZeroHeightExport(ctx); err != nil {
+		return fmt.Errorf("prepare consensus key rotations for zero-height export: %w", err)
 	}
 
 	/* Handle slashing state. */
