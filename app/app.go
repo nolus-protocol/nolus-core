@@ -46,6 +46,7 @@ import (
 	"github.com/Nolus-Protocol/nolus-core/app/keepers"
 	appparams "github.com/Nolus-Protocol/nolus-core/app/params"
 	"github.com/Nolus-Protocol/nolus-core/app/upgrades"
+	v0100 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v0100"
 	v04 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v04"
 	v041 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v041"
 	v042 "github.com/Nolus-Protocol/nolus-core/app/upgrades/v042"
@@ -91,7 +92,7 @@ var (
 		v063.Upgrade, v064.Upgrade, v065.Upgrade, v066.Upgrade, v067.Upgrade, v068.Upgrade,
 		v069.Upgrade, v070.Upgrade, v072.Upgrade, v080.Upgrade, v081.Upgrade, v082.Upgrade,
 		v083.Upgrade, v084.Upgrade, v085.Upgrade, v086.Upgrade, v087.Upgrade, v088.Upgrade,
-		v089.Upgrade, v090.Upgrade,
+		v089.Upgrade, v090.Upgrade, v0100.Upgrade,
 	}
 )
 
