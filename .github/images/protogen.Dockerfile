@@ -18,7 +18,7 @@ RUN npm install -g swagger-merger
 RUN npm install -g swagger2openapi
 
 RUN rm -rf /usr/local/go
-COPY --from=golang:1.27.3-alpine /usr/local/go/ /usr/local/go/
+COPY --from=golang:1.27.5-alpine /usr/local/go/ /usr/local/go/
 
 ENV PATH="/usr/local/go/bin:${PATH}"
 

@@ -3,7 +3,7 @@
 FROM alpine:3.24
 
 ENV PATH=/usr/local/go/bin:$PATH
-COPY --from=golang:1.27.3 /usr/local/go /usr/local/go
+COPY --from=golang:1.27.5 /usr/local/go /usr/local/go
 
 ARG LEDGER_ENABLED
 ENV LEDGER_ENABLED=${LEDGER_ENABLED:-false}
