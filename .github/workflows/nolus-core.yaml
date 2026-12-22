@@ -16,10 +16,10 @@ env:
 
   # docker images
   CONTAINER_REGISTRY: ghcr.io
-  BUILDER_IMAGE_TAG: "1.27.3"
+  BUILDER_IMAGE_TAG: "1.27.5"
   BUILDER_IMAGE_NAME: "builder"
   BUILDER_DOCKERFILE: ".github/images/builder.Dockerfile"
-  PROTOGEN_IMAGE_TAG: "0.2.2"
+  PROTOGEN_IMAGE_TAG: "0.2.3"
   PROTOGEN_IMAGE_NAME: "protogen"
   PROTOGEN_DOCKERFILE: ".github/images/protogen.Dockerfile"
 
@@ -49,11 +49,15 @@ jobs:
   proto-lint:
     name: Lint protobuf files
     runs-on: "ubuntu-latest"
+    permissions:
+      contents: read
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
       - uses: bufbuild/buf-setup-action@v1.50.0
+        with:
+          github_token: ${{ github.token }}
 
       - uses: bufbuild/buf-lint-action@v1
         with:
@@ -62,10 +66,14 @@ jobs:
   proto-break-check:
     name: Detect protobuf breaking changes
     runs-on: "ubuntu-latest"
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
       - uses: bufbuild/buf-setup-action@v1.50.0
+        with:
+          github_token: ${{ github.token }}
 
       - uses: bufbuild/buf-breaking-action@v1.1.4
         with:
@@ -183,7 +191,7 @@ jobs:
     needs: [test-unit-coverage, builder-image]
     container:
       # image name needs to be hardcoded: https://github.com/orgs/community/discussions/26324
-      image: "ghcr.io/nolus-protocol/nolus-core/builder:1.27.3"
+      image: "ghcr.io/nolus-protocol/nolus-core/builder:1.27.5"
       
     steps:
       - uses: actions/checkout@v4
